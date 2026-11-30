@@ -9,7 +9,7 @@ import { isRangeAvailable, occupiedSlotsFor } from '../../lib/timeSlots';
 import { baseHoursForDate, overrideKey, resolveDayForBarber } from '../../lib/schedule';
 import { useBookingStore } from '../../store/bookingStore';
 import { useShopStore } from '../../store/shopStore';
-import { barberName, SHOP_SCOPE } from '../../constants/barbers';
+import { barberName, lunchBreakFor, SHOP_SCOPE } from '../../constants/barbers';
 import type { Booking, Service } from '../../types';
 
 interface RescheduleDialogProps {
@@ -79,6 +79,7 @@ export const RescheduleDialog: React.FC<RescheduleDialogProps> = ({
         workingHours: resolved.hours,
         occupied: getOccupiedSlots(booking.barberId, dateStr),
         isToday: dateStr === format(new Date(), 'yyyy-MM-dd'),
+        lunchBreak: lunchBreakFor(booking.barberId),
         ignoreSlots,
       });
 

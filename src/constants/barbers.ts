@@ -10,6 +10,8 @@
  * once rows exist; `name` is display text and is safe to edit.
  */
 
+import { DEFAULT_LUNCH_BREAK, type LunchBreak } from '../lib/timeSlots';
+
 export type BarberId = 'luan' | 'augusto';
 
 export interface Barber {
@@ -20,11 +22,25 @@ export interface Barber {
   title: string;
   /** The owner sees every agenda; an employee sees only their own. */
   isOwner: boolean;
+  /** Hours this barber's grid skips every day. Edit here to move someone's lunch. */
+  lunchBreak: LunchBreak;
 }
 
 export const BARBERS: readonly Barber[] = [
-  { id: 'luan', name: 'Luan', title: 'Fundador & Master Barber', isOwner: true },
-  { id: 'augusto', name: 'Augusto', title: 'Barbeiro', isOwner: false },
+  {
+    id: 'luan',
+    name: 'Luan',
+    title: 'Fundador & Master Barber',
+    isOwner: true,
+    lunchBreak: { startHour: 13, endHour: 14 },
+  },
+  {
+    id: 'augusto',
+    name: 'Augusto',
+    title: 'Barbeiro',
+    isOwner: false,
+    lunchBreak: { startHour: 12, endHour: 13 },
+  },
 ] as const;
 
 /**
@@ -46,6 +62,13 @@ export const findBarber = (id: string): Barber | undefined => BY_ID.get(id);
  * so this degrades to the raw id rather than throwing or showing an empty chair.
  */
 export const barberName = (id: string): string => BY_ID.get(id)?.name ?? id;
+
+/**
+ * The lunch break for any stored id. Returns the roster's own object, so it is referentially
+ * stable and safe as a memo dependency. A departed barber gets the old shop-wide break.
+ */
+export const lunchBreakFor = (id: string): LunchBreak =>
+  BY_ID.get(id)?.lunchBreak ?? DEFAULT_LUNCH_BREAK;
 
 /**
  * What a schedule exception applies to.

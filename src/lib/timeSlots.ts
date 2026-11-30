@@ -7,17 +7,25 @@ export const SLOT_INTERVAL_MINUTES = 30;
 export const DAILY_PURGE_HOUR = 22;
 
 /**
- * Daily lunch break. Nothing is bookable inside this window, on any day the shop is open.
+ * A barber's daily lunch break. Nothing is bookable inside it, on any day the shop is open.
  *
- * Half-open [startHour, endHour): a slot at 12:30 is inside the break, a slot at 13:00 is not.
- * It is deliberately a fixed constant rather than part of `ShopInfo` — the admin's hour editor only
- * exposes an opening and a closing hour, and a break stored per-day would need migration plus new
- * controls for a rule that does not vary in practice.
+ * Half-open [startHour, endHour): with a 12–13 break a slot at 12:30 is inside, 13:00 is not.
+ * Each barber has their own (see `lunchBreak` in constants/barbers.ts), so the two chairs can eat
+ * at different times and the shop never fully stops. It lives in code rather than in `ShopInfo` —
+ * the admin's hour editor only exposes opening and closing hours, and a break that changes this
+ * rarely doesn't earn a migration plus new controls.
  */
-export const LUNCH_BREAK = { startHour: 12, endHour: 13 } as const;
+export interface LunchBreak {
+  startHour: number;
+  endHour: number;
+}
 
-/** Display form of the break, so UI copy never re-derives it and drifts. */
-export const LUNCH_BREAK_LABEL = '12:00 – 13:00';
+/** For a barber id no longer on the roster: the break everyone had before it was per barber. */
+export const DEFAULT_LUNCH_BREAK: LunchBreak = { startHour: 12, endHour: 13 };
+
+/** Display form, e.g. "13:00 – 14:00", so UI copy never re-derives it and drifts. */
+export const formatLunchBreak = ({ startHour, endHour }: LunchBreak): string =>
+  `${minutesToTime(startHour * 60)} – ${minutesToTime(endHour * 60)}`;
 
 /** Converts "09:30" to the number of minutes since midnight (570). */
 export const timeToMinutes = (time: string): number => {
@@ -38,9 +46,9 @@ export const minutesToTime = (totalMinutes: number): string => {
  * Applied to every marker a booking would consume, not just its start, so a 60-min service at
  * 11:30 (which would run to 12:30) is refused rather than quietly eating into the break.
  */
-export const isDuringLunchBreak = (time: string): boolean => {
+export const isDuringLunchBreak = (time: string, lunchBreak: LunchBreak): boolean => {
   const minutes = timeToMinutes(time);
-  return minutes >= LUNCH_BREAK.startHour * 60 && minutes < LUNCH_BREAK.endHour * 60;
+  return minutes >= lunchBreak.startHour * 60 && minutes < lunchBreak.endHour * 60;
 };
 
 /**
@@ -50,16 +58,20 @@ export const isDuringLunchBreak = (time: string): boolean => {
  * leaves 09:00, 10:00 and 10:30 open. The final slot starts one interval before closing
  * time, so a shop open 09:00–18:00 offers 09:00 through 17:30.
  *
- * Slots inside the lunch break are omitted entirely, so the grid jumps from 11:30 to 13:00.
+ * Slots inside the barber's lunch break are omitted entirely, so with a 13–14 break the grid
+ * jumps from 12:30 to 14:00.
  */
-export const generateTimeSlots = (workingHours: ShopInfo['workingHours']): string[] => {
+export const generateTimeSlots = (
+  workingHours: ShopInfo['workingHours'],
+  lunchBreak: LunchBreak
+): string[] => {
   const openingMinutes = workingHours.start * 60;
   const closingMinutes = workingHours.end * 60;
   const slots: string[] = [];
 
   for (let m = openingMinutes; m + SLOT_INTERVAL_MINUTES <= closingMinutes; m += SLOT_INTERVAL_MINUTES) {
     const slot = minutesToTime(m);
-    if (isDuringLunchBreak(slot)) continue;
+    if (isDuringLunchBreak(slot, lunchBreak)) continue;
     slots.push(slot);
   }
 
@@ -103,6 +115,8 @@ interface RangeAvailabilityArgs {
   occupied: Set<string>;
   /** True only for the day currently being viewed if it is today. */
   isToday: boolean;
+  /** The barber's own break. Required, so no caller can silently fall back to someone else's. */
+  lunchBreak: LunchBreak;
   now?: Date;
   /**
    * Slot markers to treat as free even if `occupied` has them — namely the booking currently being
@@ -128,6 +142,7 @@ export const isRangeAvailable = ({
   workingHours,
   occupied,
   isToday,
+  lunchBreak,
   now = new Date(),
   ignoreSlots,
 }: RangeAvailabilityArgs): boolean => {
@@ -138,7 +153,7 @@ export const isRangeAvailable = ({
   if (lastSlotStart + SLOT_INTERVAL_MINUTES > workingHours.end * 60) return false;
 
   for (const slot of slots) {
-    if (isDuringLunchBreak(slot)) return false;
+    if (isDuringLunchBreak(slot, lunchBreak)) return false;
     if (occupied.has(slot) && !ignoreSlots?.has(slot)) return false;
     if (isToday && isSlotInPast(slot, now)) return false;
   }

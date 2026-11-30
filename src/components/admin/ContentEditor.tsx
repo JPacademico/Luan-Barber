@@ -3,7 +3,8 @@ import { useShopStore } from '../../store/shopStore';
 import { toast } from 'sonner';
 import { Save, RefreshCw, UtensilsCrossed } from 'lucide-react';
 import { pushShopContentToBackend } from '../../lib/adminApi';
-import { LUNCH_BREAK_LABEL } from '../../lib/timeSlots';
+import { formatLunchBreak } from '../../lib/timeSlots';
+import { BARBERS } from '../../constants/barbers';
 
 /** Selectable hours, 06:00–23:00. Invalid open/close combinations are caught on save. */
 const HOUR_OPTIONS = Array.from({ length: 18 }, (_, i) => i + 6);
@@ -260,8 +261,14 @@ export const ContentEditor: React.FC = () => {
         <p className="flex items-start gap-2 text-xs text-brand-gold bg-brand-gold/10 border border-brand-gold/30 rounded-lg px-3 py-2 mt-4">
           <UtensilsCrossed size={13} className="shrink-0 mt-0.5" />
           <span>
-            Intervalo de almoço fixo: <strong>{LUNCH_BREAK_LABEL}</strong>. Esses horários não
-            aparecem para os clientes em nenhum dia.
+            Intervalo de almoço fixo —{' '}
+            {BARBERS.map((barber, i) => (
+              <React.Fragment key={barber.id}>
+                {i > 0 && ' · '}
+                {barber.name}: <strong>{formatLunchBreak(barber.lunchBreak)}</strong>
+              </React.Fragment>
+            ))}
+            . Esses horários não aparecem para os clientes na agenda de cada um.
           </span>
         </p>
 

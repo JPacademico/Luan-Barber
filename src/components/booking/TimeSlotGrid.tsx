@@ -15,7 +15,7 @@ import {
   overrideKey,
   resolveDayForBarber,
 } from '../../lib/schedule';
-import { barberName, SHOP_SCOPE } from '../../constants/barbers';
+import { barberName, lunchBreakFor, SHOP_SCOPE } from '../../constants/barbers';
 import type { Service } from '../../types';
 
 interface TimeSlotGridProps {
@@ -76,10 +76,11 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
   );
 
   const workingHours = resolved.hours;
+  const lunchBreak = lunchBreakFor(barberId);
 
   const slots = useMemo(
-    () => (resolved.isClosed ? [] : generateTimeSlots(workingHours)),
-    [resolved.isClosed, workingHours]
+    () => (resolved.isClosed ? [] : generateTimeSlots(workingHours, lunchBreak)),
+    [resolved.isClosed, workingHours, lunchBreak]
   );
 
   /** All 30-min markers consumed on this day BY THIS BARBER, expanded by booking duration. */
@@ -104,11 +105,12 @@ export const TimeSlotGrid: React.FC<TimeSlotGridProps> = ({
           workingHours,
           occupied,
           isToday: isSelectedDateToday,
+          lunchBreak,
           ignoreSlots,
         }),
         isStartTaken: occupied.has(time) && !ignoreSlots?.has(time),
       })),
-    [slots, durationMinutes, workingHours, occupied, isSelectedDateToday, ignoreSlots]
+    [slots, durationMinutes, workingHours, occupied, isSelectedDateToday, lunchBreak, ignoreSlots]
   );
 
   const hasAvailableSlot = availability.some(({ isAvailable }) => isAvailable);

@@ -10,7 +10,7 @@ import { useShopStore } from '../../store/shopStore';
 import { isRangeAvailable } from '../../lib/timeSlots';
 import { baseHoursForDate, overrideKey, resolveDayForBarber } from '../../lib/schedule';
 import { rememberBooking } from '../../lib/myBookings';
-import { barberName, SHOP_SCOPE, type BarberId } from '../../constants/barbers';
+import { barberName, lunchBreakFor, SHOP_SCOPE, type BarberId } from '../../constants/barbers';
 import type { Booking, PaymentMethod, Service } from '../../types';
 import { PaymentMethodSelector } from './PaymentMethodSelector';
 import { PixPaymentModal } from './PixPaymentModal';
@@ -112,6 +112,7 @@ export const BookingForm: React.FC<BookingFormProps> = ({
       // Per barber: the other chair being busy at this time is irrelevant.
       occupied: getOccupiedSlots(barberId, dateStr),
       isToday: dateStr === format(new Date(), 'yyyy-MM-dd'),
+      lunchBreak: lunchBreakFor(barberId),
     });
   };
 
