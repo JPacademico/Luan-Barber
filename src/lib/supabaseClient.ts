@@ -171,6 +171,9 @@ const overrideToRow = (override: DayScheduleOverride): OverrideRow => ({
 
 // --- Public data operations --------------------------------------------------------------------
 
+/** Must not exceed the project's PostgREST `max_rows`, or a full page reads as the last one. */
+const BOOKINGS_PAGE_SIZE = 1000;
+
 export const supabaseApi = {
   async fetchBookings(): Promise<Booking[]> {
     // Deliberately NOT ordered by barber_id. PostgREST rejects the whole query with a 400 if a
@@ -179,8 +182,22 @@ export const supabaseApi = {
     // every slot as free. `select=*` has no such problem: it returns whatever columns exist, and
     // `rowToBooking` backfills a missing barber to the owner. That keeps a frontend deployed
     // ahead of its migration merely barber-less rather than broken.
-    const response = await request('/bookings?select=*&order=date.asc,time.asc');
-    const rows = (await response.json()) as BookingRow[];
+    //
+    // Paged: PostgREST caps every response at `max_rows` (1000, Supabase's default and ours in
+    // config.toml) and truncates SILENTLY. Rows are only removed by the yearly purge, so a busy
+    // year outgrows one page — and with ascending order the rows cut off are the furthest-future
+    // ones, i.e. exactly the bookings a two-month window adds. Their slots would then render as
+    // free. `id` makes the order total so two chairs at the same date/time never straddle a page
+    // boundary twice or not at all.
+    const rows: BookingRow[] = [];
+    for (let offset = 0; ; offset += BOOKINGS_PAGE_SIZE) {
+      const response = await request(
+        `/bookings?select=*&order=date.asc,time.asc,id.asc&limit=${BOOKINGS_PAGE_SIZE}&offset=${offset}`
+      );
+      const page = (await response.json()) as BookingRow[];
+      rows.push(...page);
+      if (page.length < BOOKINGS_PAGE_SIZE) break;
+    }
     return rows.map(rowToBooking);
   },
 

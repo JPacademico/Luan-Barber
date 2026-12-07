@@ -111,7 +111,9 @@ não há infraestrutura pra isso neste projeto; ver comentário no topo de
 | [src/components/layout/Header.tsx](src/components/layout/Header.tsx) | link "Meus Agendamentos" em `NAV_LINKS` |
 
 Usa o `Modal` existente (safe-area, `dvh`, scroll-lock já tratados) e o `BookingCalendar` existente
-(janela de 7 dias, domingos, dias fechados — tudo já correto, não reimplementado).
+(janela de agendamento — `BOOKING_WINDOW_MONTHS`, hoje 2 meses —, domingos, dias fechados — tudo
+já correto, não reimplementado). O calendário abre no mês da data já selecionada, então a remarcação
+de um horário distante já mostra o mês certo.
 
 ### A5. Casos de borda
 

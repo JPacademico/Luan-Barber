@@ -2,6 +2,13 @@ import type { DayScheduleOverride, ShopInfo } from '../types';
 
 export type WorkingHours = ShopInfo['workingHours'];
 
+/**
+ * How far ahead a client may book: the window ends on the same calendar day this many months
+ * from today, inclusive (7 Dec → 7 Feb; 31 Dec → 28/29 Feb, as date-fns' addMonths clamps).
+ * The single source for the calendar's limit and the copy that advertises it.
+ */
+export const BOOKING_WINDOW_MONTHS = 2;
+
 /** Sunday. The shop never opens, regardless of overrides. */
 const WEEKLY_CLOSED_WEEKDAY = 0;
 

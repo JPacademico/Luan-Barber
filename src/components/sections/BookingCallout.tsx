@@ -1,10 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, Clock, QrCode } from 'lucide-react';
+import { BOOKING_WINDOW_MONTHS } from '../../lib/schedule';
 
 const HIGHLIGHTS = [
   { icon: <Clock size={18} />, label: 'Horários a cada 30 minutos' },
-  { icon: <CalendarCheck size={18} />, label: 'Agenda aberta com 7 dias de antecedência' },
+  {
+    icon: <CalendarCheck size={18} />,
+    label: `Agenda aberta com ${BOOKING_WINDOW_MONTHS} meses de antecedência`,
+  },
   { icon: <QrCode size={18} />, label: 'Pague na barbearia ou via Pix' },
 ];
 

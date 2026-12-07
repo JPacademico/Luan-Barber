@@ -11,13 +11,14 @@ import {
   isToday,
   isBefore,
   startOfDay,
-  addDays,
   getDay,
+  max,
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useBookingStore } from '../../store/bookingStore';
 import { useShopStore } from '../../store/shopStore';
 import {
+  BOOKING_WINDOW_MONTHS,
   baseHoursForDate,
   describeResolvedDay,
   overrideKey,
@@ -41,14 +42,18 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
   selectedDate,
   onSelectDate,
 }) => {
-  const [currentMonth, setCurrentMonth] = React.useState(startOfMonth(new Date()));
+  // Open on the month of the date already chosen (the reschedule dialog seeds the booking's own
+  // date, which can now be up to two months out) — never on a month before the current one.
+  const [currentMonth, setCurrentMonth] = React.useState(() =>
+    startOfMonth(max([selectedDate ?? new Date(), new Date()]))
+  );
   // Read the slice itself rather than the `get()`-based helpers: subscribing to the data is what
   // makes the calendar repaint when the admin closes a day in another tab.
   const dayOverrides = useBookingStore((state) => state.dayOverrides);
   const shopInfo = useShopStore((state) => state.shopInfo);
 
-  // Rule: Max 7 days in advance
-  const maxBookingDate = addDays(startOfDay(new Date()), 7);
+  // Last bookable day, inclusive. See BOOKING_WINDOW_MONTHS.
+  const maxBookingDate = addMonths(startOfDay(new Date()), BOOKING_WINDOW_MONTHS);
 
   const nextMonth = () => setCurrentMonth(addMonths(currentMonth, 1));
   const prevMonth = () => setCurrentMonth(subMonths(currentMonth, 1));
@@ -148,7 +153,7 @@ export const BookingCalendar: React.FC<BookingCalendarProps> = ({
               btnClass +=
                 'text-red-400 dark:text-red-500 bg-red-50 dark:bg-red-900/10 cursor-not-allowed opacity-50';
             } else {
-              // Past, beyond 7 days, Sunday, or no barber chosen yet.
+              // Past, beyond the booking window, Sunday, or no barber chosen yet.
               btnClass += 'text-gray-300 dark:text-gray-700 cursor-not-allowed';
             }
           } else {

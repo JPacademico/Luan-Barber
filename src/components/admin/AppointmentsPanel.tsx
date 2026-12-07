@@ -63,7 +63,8 @@ export const AppointmentsPanel: React.FC = () => {
   const [cancelTarget, setCancelTarget] = useState<AppointmentRow | null>(null);
 
   // The day's list is the default view, but the admin can walk the agenda:
-  // bookings are taken up to 7 days ahead, and they were previously unreachable here.
+  // bookings are taken up to BOOKING_WINDOW_MONTHS ahead (lib/schedule), and they were
+  // previously unreachable here.
   const [selectedDate, setSelectedDate] = useState<string>(() => toDateKey(new Date()));
 
   /** Everything this login is allowed to see, before the on-screen barber filter. */
